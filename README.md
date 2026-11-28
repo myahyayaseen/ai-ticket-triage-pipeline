@@ -48,4 +48,5 @@ Webhook (ticket in)
 
 ## Demo
 
-[Link to demo video/GIF - to be added]
+- [P1 Critical Alert Demo](./demo-p1-critical-alert-480p.mov) - shows an urgent ticket triggering a real-time Slack alert
+- [P2 Non-Critical Demo](./demo-p2-no-alert-480p.mov) - shows a routine ticket logged to Airtable without triggering an alert
