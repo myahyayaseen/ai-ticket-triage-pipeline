@@ -1,0 +1,31 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=yahya
+      - N8N_BASIC_AUTH_PASSWORD=Temp/n8n0078
+      - GENERIC_TIMEZONE=Australia/Melbourne
+      - TZ=Australia/Melbourne
+      - N8N_SECURE_COOKIE=false
+      - N8N_RUNNERS_MODE=external
+      - N8N_RUNNERS_AUTH_TOKEN=78a6f8e9bc5f39c9c6a7c183b87fdebed85312650c62f009ae173cb55534add4
+      - N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - n8n-runner
+
+  n8n-runner:
+    image: n8nio/runners:latest
+    restart: unless-stopped
+    environment:
+      - N8N_RUNNERS_AUTH_TOKEN=78a6f8e9bc5f39c9c6a7c183b87fdebed85312650c62f009ae173cb55534add4
+      - N8N_RUNNERS_TASK_BROKER_URI=http://n8n:5679
+      - N8N_RUNNERS_STDLIB_ALLOW=json
+volumes:
+  n8n_data:
+

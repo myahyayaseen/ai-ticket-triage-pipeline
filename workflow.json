@@ -1,0 +1,339 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bbd626d1-207a-42ce-b58e-7924aada1361",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dbf38f33-f5a4-48dc-ac03-be59a4a2b02e",
+      "name": "Webhook",
+      "webhookId": "bbd626d1-207a-42ce-b58e-7924aada1361"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "models/gemini-flash-lite-latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a technical support triage assistant. A customer submitted this support ticket:\n\n\"{{ $json.body.subject }}\"\n\nClassify this ticket and respond with ONLY valid JSON in this exact format, no other text:\n{\n  \"severity\": \"P1\" or \"P2\" or \"P3\",\n  \"product_or_topic\": \"short guess at what product/service this relates to\",\n  \"reasoning\": \"one sentence explaining the severity choice\"\n}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "35570624-20f9-4f1a-b0f1-c4c9817d7e92",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "fRPjuU7vZpFKN6Gu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of $input.all()) {\n  const rawText = item.json.content.parts[0].text;\n\n  let cleaned = rawText.trim();\n  if (cleaned.startsWith(\"```\")) {\n    cleaned = cleaned.split(\"```\")[1];\n    if (cleaned.startsWith(\"json\")) {\n      cleaned = cleaned.slice(4);\n    }\n  }\n  cleaned = cleaned.trim();\n\n  let parsed;\n  try {\n    parsed = JSON.parse(cleaned);\n    parsed.parse_success = true;\n  } catch (e) {\n    parsed = {\n      parse_success: false,\n      parse_error: e.message,\n      raw_text: rawText\n    };\n  }\n\n  output.push({ json: parsed });\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "6476ec09-6d7d-44d1-b9b7-7d0cb7fa65e9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "20a867c7-78b0-4ace-b832-22a2dcb2f3c6",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "P1",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        96
+      ],
+      "id": "f1f79554-32b7-4681-b7b8-defb4dbb877a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "system-alerts"
+        },
+        "text": "=🚨 P1 Alert: {{ $json.product_or_topic }}  Reasoning: {{ $json.reasoning }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "8ab9fd9c-0939-45dc-b6f6-213658491b38",
+      "name": "Send a message",
+      "webhookId": "2784d405-3c28-4724-bb38-9ef3a556370c",
+      "credentials": {
+        "slackApi": {
+          "id": "thIAJK4wuXLZOyij",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appVdzPsQTsc9oQtR",
+          "mode": "list",
+          "cachedResultName": "Ticket Triage Log",
+          "cachedResultUrl": "https://airtable.com/appVdzPsQTsc9oQtR"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblliPNdSQ22JpvBT",
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://airtable.com/appVdzPsQTsc9oQtR/tblliPNdSQ22JpvBT"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Parse Success": "={{ $json.parse_success }}",
+            "Ticket Subject": "={{ $('Webhook').item.json.body.subject }}",
+            "Customer Email": "={{ $('Webhook').item.json.body.customer_email }}",
+            "Topic": "={{ $json.product_or_topic }}",
+            "Reasoning": "={{ $json.reasoning }}",
+            "Severity": "={{ $json.severity }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Ticket Subject",
+              "displayName": "Ticket Subject",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer Email",
+              "displayName": "Customer Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "P1",
+                  "value": "P1"
+                },
+                {
+                  "name": "P2",
+                  "value": "P2"
+                },
+                {
+                  "name": "P3",
+                  "value": "P3"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reasoning",
+              "displayName": "Reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Parse Success",
+              "displayName": "Parse Success",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        -96
+      ],
+      "id": "578408b4-abb0-418f-90b7-9f074059a96d",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "6H2qWYWo6UXnfQMS",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f56e6c0c-e0d6-4eb2-986e-cc2d4e560b71",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44cdb18d9887c50c49a7eea4bc8111a7af0e1e65c1ee9035c7160569a475dedd"
+  },
+  "nodeGroups": [],
+  "id": "r3yaTybXBt7EdRee",
+  "tags": []
+}
